@@ -13,8 +13,10 @@ async function bootstrap() {
 
   app.useStaticAssets(join(process.cwd(), "uploads"), {
     prefix: "/uploads/",
+    maxAge: "30d",
+    immutable: true,
   });
 
-  await app.listen(3000);
+  await app.listen(Number(process.env.PORT) || 3000);
 }
 bootstrap();

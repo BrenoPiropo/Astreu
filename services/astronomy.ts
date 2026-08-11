@@ -1,4 +1,5 @@
 import { ImageSourcePropType } from "react-native";
+import { CONSTELLATIONS_CATALOG } from "../constants/ConstellationsCatalog";
 
 export interface Star {
   id: string;
@@ -12,9 +13,12 @@ export interface Constellation {
   id: string;
   name: string;
   description: string;
-  imageUrl: ImageSourcePropType;
+  imageUrl?: ImageSourcePropType;
   stars: string[];
   history: string;
+  latinName?: string;
+  abbreviation?: string;
+  hasFullContent?: boolean;
 }
 
 export const getVisibleStars = (latitude: number): Star[] => {
@@ -69,7 +73,7 @@ export const getVisibleStars = (latitude: number): Star[] => {
   );
 };
 
-export const getConstellationsData = (): Constellation[] => [
+const DETAILED_CONSTELLATIONS: Constellation[] = [
   {
     id: "1",
     name: "Cruzeiro do Sul",
@@ -181,3 +185,27 @@ NAVEGAÇÃO POLINÉSIA:
 Enquanto os europeus olhavam para o Cruzeiro do Sul, os grandes navegadores da Polinésia usavam Sirius como sua 'Estrela de Zênite'. Eles navegavam em direção a Sirius até que ela estivesse exatamente acima de seus barcos (90 graus), o que significava que haviam atingido a latitude das ilhas Fiji ou do Taiti. Na Bahia, Sirius é um farol deslumbrante que domina o céu de verão.`,
   },
 ];
+
+export const getConstellationsData = (): Constellation[] => {
+  const detailedByName = new Map(DETAILED_CONSTELLATIONS.map((item) => [item.name, item]));
+
+  return CONSTELLATIONS_CATALOG.map((catalogItem) => {
+    const detailed = detailedByName.get(catalogItem.name);
+    if (detailed) {
+      return {
+        ...detailed,
+        id: catalogItem.id,
+        latinName: catalogItem.latinName,
+        abbreviation: catalogItem.abbreviation,
+        hasFullContent: true,
+      };
+    }
+
+    return {
+      ...catalogItem,
+      stars: [],
+      hasFullContent: false,
+      history: `${catalogItem.name} (${catalogItem.latinName}) integra o conjunto de 88 constelações reconhecidas oficialmente pela União Astronômica Internacional. Sua sigla astronômica é ${catalogItem.abbreviation}. As constelações são regiões delimitadas da esfera celeste, usadas para organizar e localizar estrelas, nebulosas, galáxias e outros objetos astronômicos.`,
+    };
+  });
+};

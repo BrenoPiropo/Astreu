@@ -20,14 +20,15 @@ import {
   InputToolbar,
   Send,
 } from "react-native-gifted-chat";
+import { theme } from "../../constants/Theme";
 
 const COLORS = {
-  background: "#05070A",
-  surface: "#1A1E2E",
-  accent: "#4CC9F0",
-  textPrimary: "#FFFFFF",
-  textSecondary: "#8B95A5",
-  drawerBg: "#0F131F",
+  background: theme.colors.background,
+  surface: theme.colors.surface,
+  accent: theme.colors.primary,
+  textPrimary: theme.colors.text,
+  textSecondary: theme.colors.textMuted,
+  drawerBg: theme.colors.backgroundRaised,
 };
 
 const INITIAL_MESSAGE: IMessage = {
@@ -161,7 +162,7 @@ export default function ChatScreen() {
 
         const botResponse: IMessage = {
           _id: Math.random().toString(),
-          text: data.answer || "O Astreu está processando...",
+          text: data.resposta || data.answer || "O Astreu está processando...",
           createdAt: new Date(),
           user: { _id: 2, name: "Astreu" },
         };
@@ -202,8 +203,16 @@ export default function ChatScreen() {
             color={COLORS.textPrimary}
           />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Astreu</Text>
-        <View style={{ width: 28 }} />
+        <View style={styles.headerIdentity}>
+          <View style={styles.statusDot} />
+          <View>
+            <Text style={styles.headerTitle}>Astreu</Text>
+            <Text style={styles.headerSubtitle}>Assistente astronômico</Text>
+          </View>
+        </View>
+        <TouchableOpacity style={styles.newChatHeader} onPress={handleNewChat} accessibilityLabel="Iniciar nova conversa">
+          <MaterialCommunityIcons name="message-plus-outline" size={22} color={COLORS.accent} />
+        </TouchableOpacity>
       </View>
 
       <GiftedChat
@@ -211,6 +220,11 @@ export default function ChatScreen() {
         onSend={(msg) => onSend(msg)}
         user={{ _id: 1 }}
         isTyping={isTyping}
+        renderAvatar={() => null}
+        minComposerHeight={46}
+        maxComposerHeight={120}
+        messagesContainerStyle={styles.messagesContainer}
+        listProps={{ contentContainerStyle: styles.messageList }}
         textInputProps={{
           style: styles.textInput,
           placeholder: "Pergunte sobre astronomia...",
@@ -225,22 +239,33 @@ export default function ChatScreen() {
             wrapperStyle={{
               right: {
                 backgroundColor: COLORS.accent,
-                borderTopRightRadius: 0,
+                borderTopRightRadius: 6,
+                borderRadius: 18,
+                maxWidth: "82%",
+                paddingVertical: 3,
               },
-              left: { backgroundColor: COLORS.surface, borderTopLeftRadius: 0 },
+              left: {
+                backgroundColor: COLORS.surface,
+                borderTopLeftRadius: 6,
+                borderRadius: 18,
+                maxWidth: "82%",
+                paddingVertical: 3,
+                borderWidth: 1,
+                borderColor: theme.colors.border,
+              },
             }}
             textStyle={{
-              right: { color: "#000", fontSize: 15 },
-              left: { color: COLORS.textPrimary, fontSize: 15 },
+              right: { color: "#031014", fontSize: 15, lineHeight: 21 },
+              left: { color: COLORS.textPrimary, fontSize: 15, lineHeight: 21 },
             }}
           />
         )}
         renderSend={(props) => (
           <Send {...props} containerStyle={styles.sendButton}>
             <MaterialCommunityIcons
-              name="send-circle"
-              size={38}
-              color={COLORS.accent}
+              name="arrow-up"
+              size={22}
+              color={theme.colors.background}
             />
           </Send>
         )}
@@ -313,32 +338,49 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-    backgroundColor: COLORS.surface,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: COLORS.background,
     borderBottomWidth: 1,
-    borderBottomColor: "#2A2F45",
+    borderBottomColor: theme.colors.border,
   },
-  menuButton: { padding: 5 },
-  headerTitle: { color: COLORS.textPrimary, fontSize: 18, fontWeight: "bold" },
+  menuButton: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.surface },
+  headerIdentity: { flexDirection: "row", alignItems: "center", gap: 9 },
+  statusDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.ai },
+  headerTitle: { color: COLORS.textPrimary, fontSize: 17, fontWeight: "800" },
+  headerSubtitle: { color: COLORS.textSecondary, fontSize: 11, marginTop: 1 },
+  newChatHeader: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.primarySoft },
+  messagesContainer: { backgroundColor: COLORS.background },
+  messageList: { paddingHorizontal: 8, paddingTop: 12 },
   inputToolbar: {
-    backgroundColor: COLORS.surface,
-    borderTopWidth: 0,
-    marginHorizontal: 10,
-    borderRadius: 20,
+    backgroundColor: theme.colors.surfaceElevated,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
+    marginHorizontal: 12,
+    borderRadius: 18,
     marginBottom: 10,
+    paddingLeft: 5,
+    paddingRight: 5,
+    minHeight: 54,
   },
   textInput: {
     color: COLORS.textPrimary,
     fontSize: 16,
-    paddingLeft: 10,
-    paddingTop: 8,
+    paddingHorizontal: 10,
+    paddingTop: 12,
+    paddingBottom: 10,
+    lineHeight: 21,
   },
   sendButton: {
     justifyContent: "center",
     alignItems: "center",
     alignSelf: "center",
-    marginRight: 5,
+    marginRight: 3,
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: COLORS.accent,
+    marginBottom: 6,
   },
   modalOverlay: {
     flex: 1,

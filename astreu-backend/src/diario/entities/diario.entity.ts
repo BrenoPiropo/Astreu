@@ -27,6 +27,24 @@ export class DiarioBordo {
   @Column({ type: "datetime" })
   data_observacao: Date;
 
+  @Column({ nullable: true })
+  objeto_nome?: string;
+
+  @Column({ nullable: true })
+  objeto_tipo?: string;
+
+  @Column({ nullable: true })
+  instrumento?: string;
+
+  @Column({ nullable: true })
+  condicoes_ceu?: string;
+
+  @Column({ nullable: true })
+  local_observacao?: string;
+
+  @Column({ type: "tinyint", nullable: true })
+  avaliacao?: number;
+
   @ManyToOne(() => User, (user) => user.diarios)
   @JoinColumn({ name: "usuario_id" })
   usuario: User;

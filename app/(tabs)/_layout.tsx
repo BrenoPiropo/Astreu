@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { theme } from "../../constants/Theme";
 
 export default function TabLayout() {
   const [menuVisible, setMenuVisible] = useState(false);
@@ -52,14 +53,19 @@ export default function TabLayout() {
     }
   };
   return (
-    <View style={{ flex: 1, backgroundColor: "#05070A" }}>
+    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
       {/* 1. NOSSO HEADER CUSTOMIZADO (Resolve o problema de sobreposição) */}
       <View style={[styles.customHeader, { paddingTop: insets.top + 10 }]}>
-        <TouchableOpacity onPress={() => setMenuVisible(true)}>
+        <TouchableOpacity
+          style={styles.profileTrigger}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir menu do explorador"
+          onPress={() => setMenuVisible(true)}
+        >
           <MaterialCommunityIcons
             name="account-circle"
-            size={42}
-            color="#4CC9F0"
+            size={34}
+            color={theme.colors.primary}
           />
         </TouchableOpacity>
       </View>
@@ -69,21 +75,23 @@ export default function TabLayout() {
         initialRouteName="index"
         screenOptions={{
           headerShown: false, // Mantemos desativado para não ter a "faixa preta" nativa
-          tabBarActiveTintColor: "#4CC9F0",
-          tabBarInactiveTintColor: "#555",
+          tabBarActiveTintColor: theme.colors.primary,
+          tabBarInactiveTintColor: theme.colors.textSubtle,
+          tabBarLabelStyle: { fontSize: 11, fontWeight: "700", marginTop: 1, marginBottom: 5 },
+          tabBarItemStyle: { paddingVertical: 3 },
           tabBarStyle: {
-            backgroundColor: "#05070A",
-            borderTopColor: "#1A1E2E",
-            height: 65,
-            paddingBottom: 10,
-            paddingTop: 8,
+            backgroundColor: theme.colors.backgroundRaised,
+            borderTopColor: theme.colors.border,
+            height: 70 + insets.bottom,
+            paddingBottom: Math.max(insets.bottom, 8),
+            paddingTop: 7,
           },
         }}
       >
         <Tabs.Screen
           name="index"
           options={{
-            title: "Foto do Dia",
+            title: "Hoje",
             tabBarIcon: ({ color, size }) => (
               <MaterialCommunityIcons
                 name="telescope"
@@ -96,7 +104,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="community"
           options={{
-            title: "Espaço",
+            title: "Explorar",
             tabBarIcon: ({ color }) => (
               <MaterialCommunityIcons name="rocket" size={26} color={color} />
             ),
@@ -105,7 +113,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="sky"
           options={{
-            title: "O Céu",
+            title: "Céu",
             tabBarIcon: ({ color, size }) => (
               <MaterialCommunityIcons
                 name="star-four-points"
@@ -127,7 +135,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="chat"
           options={{
-            title: "Astreu AI",
+            title: "Astreu",
             tabBarIcon: ({ color, size }) => (
               <MaterialCommunityIcons
                 name="robot-outline"
@@ -189,6 +197,22 @@ export default function TabLayout() {
 
             <TouchableOpacity
               style={styles.drawerItem}
+              onPress={() => navigateTo("/sky-today")}
+            >
+              <MaterialCommunityIcons name="weather-night" size={24} color="#4CC9F0" />
+              <Text style={styles.drawerItemText}>Céu de Hoje</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.drawerItem}
+              onPress={() => navigateTo("/messier")}
+            >
+              <MaterialCommunityIcons name="blur" size={24} color="#4CC9F0" />
+              <Text style={styles.drawerItemText}>Catálogo Messier</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.drawerItem}
               onPress={() => navigateTo("/exoplanet")}
             >
               <MaterialCommunityIcons name="earth" size={24} color="#4CC9F0" />
@@ -226,11 +250,21 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   // NOVO ESTILO DO HEADER
   customHeader: {
-    backgroundColor: "#05070A", // Mesma cor de fundo do app
+    backgroundColor: theme.colors.background,
     paddingHorizontal: 20,
-    paddingBottom: 5,
+    paddingBottom: 8,
     flexDirection: "row",
     alignItems: "center",
+  },
+  profileTrigger: {
+    width: 44,
+    height: 44,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: theme.colors.primarySoft,
+    borderWidth: 1,
+    borderColor: "rgba(76, 201, 240, 0.22)",
   },
 
   // RESTANTE DOS ESTILOS
@@ -239,7 +273,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     backgroundColor: "rgba(0,0,0,0.7)",
   },
-  drawerContent: { width: "80%", backgroundColor: "#05070A", padding: 20 },
+  drawerContent: { width: "82%", maxWidth: 360, backgroundColor: theme.colors.backgroundRaised, padding: 20, borderRightWidth: 1, borderRightColor: theme.colors.border },
   drawerCloseArea: { flex: 1 },
   profileSection: { alignItems: "center", marginBottom: 20 },
   profileImageContainer: {

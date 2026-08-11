@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# generated image variants
+astreu-backend/uploads/gallery-cache/

@@ -1,23 +1,24 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Dimensions,
   FlatList,
-  Image,
   Modal,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StateView } from "../../components/StateView";
+import { theme } from "../../constants/Theme";
 
-const { width } = Dimensions.get("window");
 const BASE_URL = "http://10.0.2.2:3000";
 
 interface CategoryDetails {
@@ -69,21 +70,41 @@ const categoryInfo: Record<string, CategoryDetails> = {
 };
 
 interface SpaceImage {
+  id: string;
   name: string;
-  url: string;
+  category: string;
+  thumbnailUrl: string;
+  detailUrl: string;
+  originalUrl: string;
+  width: number;
+  height: number;
+  aspectRatio: number;
+}
+
+interface GalleryResponse {
+  items: SpaceImage[];
+  page: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
 }
 
 export default function HubbleScreen() {
   const [selectedCategory, setSelectedCategory] = useState("planets");
   const [images, setImages] = useState<SpaceImage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [selectedImage, setSelectedImage] = useState<SpaceImage | null>(null);
   const [infoVisible, setInfoVisible] = useState(false);
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const columns = width >= 1100 ? 4 : width >= 720 ? 3 : 2;
 
   useEffect(() => {
-    loadDatasetImages();
+    loadDatasetImages(1, true);
     loadFavorites();
   }, [selectedCategory]);
 
@@ -103,21 +124,30 @@ export default function HubbleScreen() {
     await AsyncStorage.setItem("@astreuhub_favorites", JSON.stringify(newFavs));
   };
 
-  async function loadDatasetImages() {
-    setLoading(true);
+  async function loadDatasetImages(targetPage = 1, replace = false) {
+    if (!replace && (loadingMore || !hasMore)) return;
+    replace ? setLoading(true) : setLoadingMore(true);
     try {
-      const response = await axios.get(
+      const response = await axios.get<GalleryResponse>(
         `${BASE_URL}/gallery/${encodeURIComponent(selectedCategory)}`,
+        { params: { page: targetPage, limit: 20 } },
       );
-      setImages(response.data);
+      setImages((current) => replace ? response.data.items : [...current, ...response.data.items]);
+      setPage(response.data.page);
+      setHasMore(response.data.hasMore);
     } catch (error) {
       console.error("Erro dataset:", error);
+      if (replace) setImages([]);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }
 
   const getCleanUrl = (url: string) => url.replace("localhost", "10.0.2.2");
+  const loadNextPage = () => {
+    if (hasMore && !loading && !loadingMore) loadDatasetImages(page + 1, false);
+  };
   const currentInfo = categoryInfo[selectedCategory] || categoryInfo.planets;
 
   return (
@@ -125,6 +155,7 @@ export default function HubbleScreen() {
       <View style={styles.header}>
         <View>
           <Text style={styles.headerSubtitle}>DATASET CIENTÍFICO</Text>
+          <Text style={styles.headerTitle}>Arquivo Hubble</Text>
         </View>
         <TouchableOpacity
           style={styles.infoButton}
@@ -167,15 +198,23 @@ export default function HubbleScreen() {
       </View>
 
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color="#4CC9F0" />
-        </View>
+        <StateView loading title="Abrindo o arquivo" description={`Carregando imagens de ${currentInfo.title.toLowerCase()}…`} />
       ) : (
         <FlatList
+          key={`hubble-${columns}`}
           data={images}
           keyExtractor={(item, index) => index.toString()}
-          numColumns={2}
+          numColumns={columns}
+          columnWrapperStyle={styles.columnWrapper}
           contentContainerStyle={styles.listContent}
+          onEndReached={loadNextPage}
+          onEndReachedThreshold={0.6}
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={5}
+          removeClippedSubviews
+          ListFooterComponent={loadingMore ? <ActivityIndicator style={styles.footerLoader} color={theme.colors.primary} /> : null}
+          ListEmptyComponent={<StateView icon="image-off-outline" title="Nenhuma imagem encontrada" description="O acervo desta categoria ainda não está disponível." actionLabel="Tentar novamente" onAction={loadDatasetImages} />}
           renderItem={({ item }) => (
             <View style={styles.card}>
               <TouchableOpacity
@@ -183,8 +222,11 @@ export default function HubbleScreen() {
                 onPress={() => setSelectedImage(item)}
               >
                 <Image
-                  source={{ uri: getCleanUrl(item.url) }}
+                  source={{ uri: getCleanUrl(item.thumbnailUrl) }}
                   style={styles.image}
+                  contentFit="cover"
+                  transition={180}
+                  cachePolicy="memory-disk"
                 />
                 <LinearGradient
                   colors={["transparent", "rgba(0,0,0,0.9)"]}
@@ -197,14 +239,14 @@ export default function HubbleScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.favBadge}
-                onPress={() => toggleFavorite(item.url)}
+                onPress={() => toggleFavorite(item.originalUrl)}
               >
                 <MaterialCommunityIcons
                   name={
-                    favorites.includes(item.url) ? "heart" : "heart-outline"
+                    favorites.includes(item.originalUrl) ? "heart" : "heart-outline"
                   }
                   size={20}
-                  color={favorites.includes(item.url) ? "#FF4D4D" : "#FFF"}
+                  color={favorites.includes(item.originalUrl) ? "#FF4D4D" : "#FFF"}
                 />
               </TouchableOpacity>
             </View>
@@ -233,14 +275,40 @@ export default function HubbleScreen() {
           </View>
         </View>
       </Modal>
+
+      <Modal visible={!!selectedImage} transparent animationType="fade" onRequestClose={() => setSelectedImage(null)}>
+        <View style={styles.previewOverlay}>
+          <TouchableOpacity style={styles.previewClose} onPress={() => setSelectedImage(null)} accessibilityLabel="Fechar imagem">
+            <MaterialCommunityIcons name="close" size={26} color={theme.colors.text} />
+          </TouchableOpacity>
+          {selectedImage ? (
+            <Image
+              source={{ uri: getCleanUrl(selectedImage.detailUrl) }}
+              placeholder={{ uri: getCleanUrl(selectedImage.thumbnailUrl) }}
+              style={styles.previewImage}
+              contentFit="contain"
+              transition={250}
+              cachePolicy="memory-disk"
+            />
+          ) : null}
+          <View style={styles.previewCaption}>
+            <Text style={styles.previewTitle}>{selectedImage?.name}</Text>
+            <Text style={styles.previewMeta}>{selectedImage?.width} × {selectedImage?.height} px</Text>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#05070A" },
+  container: { flex: 1, backgroundColor: theme.colors.background },
   header: {
-    padding: 25,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    width: "100%",
+    maxWidth: theme.layout.contentMaxWidth,
+    alignSelf: "center",
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
@@ -251,21 +319,25 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     letterSpacing: 2,
   },
-  headerTitle: { color: "#FFF", fontSize: 32, fontWeight: "bold" },
+  headerTitle: { color: theme.colors.text, fontSize: 28, fontWeight: "800", marginTop: 4 },
   infoButton: {
     backgroundColor: "rgba(76, 201, 240, 0.1)",
     padding: 8,
     borderRadius: 12,
   },
-  listContent: { paddingHorizontal: 5, paddingBottom: 100 },
+  listContent: { paddingHorizontal: 15, paddingBottom: 100, width: "100%", maxWidth: theme.layout.contentMaxWidth, alignSelf: "center" },
+  columnWrapper: { gap: 10 },
+  footerLoader: { paddingVertical: 24 },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
   card: {
-    flex: 0.5,
-    height: 200,
-    margin: 5,
+    flex: 1,
+    height: 220,
+    marginBottom: 10,
     borderRadius: 15,
     overflow: "hidden",
-    backgroundColor: "#11141D",
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
   image: { width: "100%", height: "100%" },
   favBadge: {
@@ -285,7 +357,7 @@ const styles = StyleSheet.create({
     height: 60,
     justifyContent: "flex-end",
   },
-  cardTitle: { color: "#FFF", fontSize: 10, fontWeight: "600" },
+  cardTitle: { color: theme.colors.text, fontSize: 12, fontWeight: "700" },
   categoryBtn: {
     paddingHorizontal: 18,
     paddingVertical: 8,
@@ -332,4 +404,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   infoCloseButtonText: { fontWeight: "bold" },
+  previewOverlay: { flex: 1, backgroundColor: "rgba(2, 4, 9, 0.96)", alignItems: "center", justifyContent: "center", padding: 20 },
+  previewClose: { position: "absolute", zIndex: 2, top: 24, right: 20, width: 44, height: 44, borderRadius: 14, backgroundColor: theme.colors.surfaceElevated, alignItems: "center", justifyContent: "center" },
+  previewImage: { width: "100%", height: "78%", maxWidth: 1200 },
+  previewCaption: { width: "100%", maxWidth: 1200, marginTop: 14 },
+  previewTitle: { color: theme.colors.text, fontSize: 18, fontWeight: "700" },
+  previewMeta: { color: theme.colors.textMuted, fontSize: 12, marginTop: 4 },
 });

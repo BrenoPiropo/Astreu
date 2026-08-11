@@ -1,8 +1,9 @@
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { StateView } from "./StateView";
 
 export const Loading = () => (
   <View style={styles.center}>
-    <ActivityIndicator size="large" color="#4CC9F0" />
+    <StateView loading title="Preparando sua exploração" description="Buscando os dados mais recentes do universo…" />
   </View>
 );
 
@@ -11,6 +12,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#0B0D17",
+    backgroundColor: "#05070A",
   },
 });

@@ -13,6 +13,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Loading } from "../../components/Loading";
+import { StateView } from "../../components/StateView";
+import { theme } from "../../constants/Theme";
 import { ApodResponse, getApod } from "../../services/api";
 
 const SPACE_FACTS = [
@@ -60,6 +62,20 @@ export default function ApodScreen() {
 
   if (loading) return <Loading />;
 
+  if (!data) {
+    return (
+      <View style={styles.container}>
+        <StateView
+          icon="weather-cloudy-alert"
+          title="O universo está fora de alcance"
+          description="Não foi possível carregar a imagem astronômica de hoje. Verifique sua conexão e tente novamente."
+          actionLabel="Tentar novamente"
+          onAction={() => { setLoading(true); loadData(); }}
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.container, { paddingTop: insets.top + 10 }]}>
       <StatusBar barStyle="light-content" backgroundColor="#0B0D17" />
@@ -81,6 +97,7 @@ export default function ApodScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
       >
+        <View style={styles.contentFrame}>
         <View style={styles.imageWrapper}>
           <Image
             source={{ uri: data?.url }}
@@ -119,6 +136,7 @@ export default function ApodScreen() {
             <Text style={styles.detailButtonText}>VER DETALHES</Text>
           </TouchableOpacity>
         </View>
+        </View>
       </ScrollView>
 
       {/* MODAL DE DETALHES */}
@@ -152,7 +170,8 @@ export default function ApodScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0B0D17" },
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  contentFrame: { width: "100%", maxWidth: theme.layout.readingMaxWidth, alignSelf: "center", paddingHorizontal: 20 },
   header: {
     paddingHorizontal: 20,
     paddingBottom: 20,
@@ -242,7 +261,7 @@ const styles = StyleSheet.create({
 
   // --- RESTO DO LAYOUT ---
   scrollView: { flex: 1 },
-  imageWrapper: { width: "100%", height: 400 },
+  imageWrapper: { width: "100%", height: 400, borderRadius: 22, overflow: "hidden", backgroundColor: theme.colors.surface },
   image: { width: "100%", height: "100%" },
   dateOverlay: {
     position: "absolute",
@@ -254,12 +273,13 @@ const styles = StyleSheet.create({
   },
   dateText: { color: "#FFF", fontSize: 12 },
   factCard: {
-    margin: 20,
+    marginHorizontal: 0,
+    marginTop: 18,
     padding: 15,
-    backgroundColor: "#0F111A",
+    backgroundColor: theme.colors.surface,
     borderRadius: 15,
     borderWidth: 1,
-    borderColor: "#1A1E2E",
+    borderColor: theme.colors.border,
   },
   factHeader: {
     flexDirection: "row",
@@ -274,7 +294,7 @@ const styles = StyleSheet.create({
     fontStyle: "italic",
     lineHeight: 20,
   },
-  actionCard: { padding: 20, alignItems: "center" },
+  actionCard: { paddingVertical: 24, alignItems: "center" },
   mainTitle: {
     color: "#FFF",
     fontSize: 20,

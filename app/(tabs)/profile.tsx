@@ -2,8 +2,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import * as ImagePicker from "expo-image-picker";
-import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useMemo, useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -26,6 +26,7 @@ const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const params = useLocalSearchParams<{ objectName?: string; objectType?: string }>();
 
   // --- ESTADOS ---
   const [userData, setUserData] = useState<any>(null);
@@ -45,6 +46,12 @@ export default function ProfileScreen() {
   const [selectedPhotoUrl, setSelectedPhotoUrl] = useState("");
 
   const [currentNoteText, setCurrentNoteText] = useState("");
+  const [objectName, setObjectName] = useState("");
+  const [objectType, setObjectType] = useState("");
+  const [instrument, setInstrument] = useState("");
+  const [skyConditions, setSkyConditions] = useState("");
+  const [observationLocation, setObservationLocation] = useState("");
+  const [rating, setRating] = useState(3);
   const [currentTaskTitle, setCurrentTaskTitle] = useState("");
 
   // --- 1. CARREGAR DADOS DO BACKEND ---
@@ -68,6 +75,12 @@ export default function ProfileScreen() {
           text: n.relato,
           date: n.data_observacao.split("T")[0],
           fotos: n.fotos || [],
+          objectName: n.objeto_nome,
+          objectType: n.objeto_tipo,
+          instrument: n.instrumento,
+          conditions: n.condicoes_ceu,
+          location: n.local_observacao,
+          rating: n.avaliacao,
         }));
 
       setNotes(minhasNotas);
@@ -86,6 +99,14 @@ export default function ProfileScreen() {
     }, []),
   );
 
+  useEffect(() => {
+    if (params.objectName) {
+      setObjectName(String(params.objectName));
+      setObjectType(String(params.objectType || ""));
+      setNoteModalVisible(true);
+    }
+  }, [params.objectName, params.objectType]);
+
   // --- 2. PERSISTÊNCIA DE NOTAS E FOTOS (MYSQL) ---
   async function saveNote(base64Photo?: string) {
     try {
@@ -95,6 +116,12 @@ export default function ProfileScreen() {
         relato: base64Photo ? "Captura visual" : currentNoteText,
         data_observacao: new Date(selectedDate).toISOString(),
         usuario: { id: userData?.id },
+        objeto_nome: objectName.trim() || null,
+        objeto_tipo: objectType.trim() || null,
+        instrumento: instrument.trim() || null,
+        condicoes_ceu: skyConditions.trim() || null,
+        local_observacao: observationLocation.trim() || null,
+        avaliacao: rating,
       };
 
       if (base64Photo) {
@@ -104,6 +131,7 @@ export default function ProfileScreen() {
       await axios.post("http://10.0.2.2:3000/diario", payload);
       setNoteModalVisible(false);
       setCurrentNoteText("");
+      setObjectName(""); setObjectType(""); setInstrument(""); setSkyConditions(""); setObservationLocation(""); setRating(3);
       loadBackendData();
     } catch (e) {
       Alert.alert("Erro", "Erro ao salvar no banco.");
@@ -306,6 +334,7 @@ export default function ProfileScreen() {
             <Text style={styles.notePreview} numberOfLines={4}>
               {dailyNote?.text || "Nenhuma observação registrada..."}
             </Text>
+            {dailyNote?.objectName ? <Text style={styles.noteObject}>◉ {dailyNote.objectName} · {dailyNote.objectType}</Text> : null}
           </TouchableOpacity>
 
           {/* GALERIA */}
@@ -373,6 +402,17 @@ export default function ProfileScreen() {
         <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
           <View style={styles.modalBody}>
             <Text style={styles.modalTitle}>Observação</Text>
+            <View style={styles.formRow}>
+              <TextInput style={[styles.input, styles.halfInput]} value={objectName} onChangeText={setObjectName} placeholder="Objeto observado" placeholderTextColor="#666" />
+              <TextInput style={[styles.input, styles.halfInput]} value={objectType} onChangeText={setObjectType} placeholder="Tipo" placeholderTextColor="#666" />
+            </View>
+            <TextInput style={styles.input} value={instrument} onChangeText={setInstrument} placeholder="Instrumento (olho nu, binóculo, telescópio…)" placeholderTextColor="#666" />
+            <View style={styles.formRow}>
+              <TextInput style={[styles.input, styles.halfInput]} value={skyConditions} onChangeText={setSkyConditions} placeholder="Condições do céu" placeholderTextColor="#666" />
+              <TextInput style={[styles.input, styles.halfInput]} value={observationLocation} onChangeText={setObservationLocation} placeholder="Local" placeholderTextColor="#666" />
+            </View>
+            <Text style={styles.ratingLabel}>QUALIDADE DA OBSERVAÇÃO</Text>
+            <View style={styles.ratingRow}>{[1,2,3,4,5].map(value => <TouchableOpacity key={value} onPress={() => setRating(value)}><MaterialCommunityIcons name={value <= rating ? "star" : "star-outline"} size={27} color="#F6B85A" /></TouchableOpacity>)}</View>
             <TextInput
               style={[styles.input, { minHeight: 120 }]}
               multiline
@@ -498,6 +538,7 @@ const styles = StyleSheet.create({
   },
   boxLabel: { color: "#4CC9F0", fontSize: 10, fontWeight: "bold" },
   notePreview: { color: "#BBB", fontSize: 15 },
+  noteObject: { color: "#4CC9F0", fontSize: 11, fontWeight: "700", marginTop: 12 },
   photoSection: { marginTop: 10 },
   cameraIcon: { backgroundColor: "#4CC9F0", padding: 6, borderRadius: 8 },
   dailyPhoto: { width: 110, height: 110, borderRadius: 20, marginRight: 15 },
@@ -527,6 +568,10 @@ const styles = StyleSheet.create({
     textAlignVertical: "top",
     marginBottom: 20,
   },
+  formRow: { flexDirection: "row", gap: 10 },
+  halfInput: { flex: 1 },
+  ratingLabel: { color: "#888", fontSize: 9, fontWeight: "800", letterSpacing: 1.4, marginBottom: 8 },
+  ratingRow: { flexDirection: "row", gap: 5, marginBottom: 18 },
   saveBtn: {
     backgroundColor: "#4CC9F0",
     padding: 18,

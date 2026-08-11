@@ -1,12 +1,10 @@
-import { Dimensions, StyleSheet } from "react-native";
-
-const { width } = Dimensions.get("window");
-const COLUMN_WIDTH = width / 2 - 15; // Ajuste para o grid da galeria
+import { StyleSheet } from "react-native";
+import { theme } from "../../constants/Theme";
 
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#05070A",
+    backgroundColor: theme.colors.background,
   },
   // --- HEADER ---
   header: {
@@ -15,6 +13,9 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 20,
     paddingVertical: 15,
+    width: "100%",
+    maxWidth: theme.layout.contentMaxWidth,
+    alignSelf: "center",
   },
   headerTitle: {
     color: "#FFF",
@@ -29,6 +30,9 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 20,
     marginBottom: 15,
     gap: 20,
+    width: "100%",
+    maxWidth: theme.layout.contentMaxWidth,
+    alignSelf: "center",
   },
   tabItem: {
     paddingBottom: 8,
@@ -48,7 +52,7 @@ export const styles = StyleSheet.create({
 
   // --- CARDS DE ESTUDOS (POSTS) ---
   postCard: {
-    backgroundColor: "#11141D",
+    backgroundColor: theme.colors.surface,
     borderRadius: 20,
     marginBottom: 20,
     overflow: "hidden",
@@ -57,6 +61,11 @@ export const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 4,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    width: "100%",
+    maxWidth: theme.layout.readingMaxWidth,
+    alignSelf: "center",
   },
   postHeader: {
     flexDirection: "row",
@@ -97,7 +106,7 @@ export const styles = StyleSheet.create({
     marginBottom: 8,
   },
   postSnippet: {
-    color: "#BBB",
+    color: theme.colors.textMuted,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -137,8 +146,8 @@ export const styles = StyleSheet.create({
   },
   // --- CARDS DA GALERIA ---
   galleryCard: {
-    width: COLUMN_WIDTH,
-    height: COLUMN_WIDTH * 1.2,
+    flex: 1,
+    aspectRatio: 0.84,
     margin: 5,
     borderRadius: 15,
     overflow: "hidden",
